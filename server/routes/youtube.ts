@@ -93,10 +93,10 @@ export const downloadVideo = forge
       query: { id },
       body: { title, uploader, duration },
       core: { tasks, storage },
-      io,
+      socket,
       response
     }) => {
-      const downloadID = tasks.add(io, {
+      const downloadID = tasks.add(socket.internal, {
         module: 'music',
         description: 'Downloading YouTube video with name: ' + title,
         status: 'pending',
@@ -117,7 +117,7 @@ export const downloadVideo = forge
       ])
 
       downloadProcess.on('error', err => {
-        tasks.update(io, downloadID, {
+        tasks.update(socket.internal, downloadID, {
           status: 'failed',
           error: err instanceof Error ? err.message : String(err)
         })
@@ -131,7 +131,7 @@ export const downloadVideo = forge
             message.startsWith(prefix)
           )
         ) {
-          tasks.update(io, downloadID, {
+          tasks.update(socket.internal, downloadID, {
             status: 'running',
             progress: message
           })
@@ -145,7 +145,7 @@ export const downloadVideo = forge
           const mp3File = allFiles.find(file => file.startsWith(downloadID))
 
           if (!mp3File) {
-            tasks.update(io, downloadID, {
+            tasks.update(socket.internal, downloadID, {
               status: 'failed'
             })
 
@@ -173,11 +173,11 @@ export const downloadVideo = forge
 
           fs.unlinkSync(`${process.cwd()}/medium/${mp3File}`)
 
-          tasks.update(io, downloadID, {
+          tasks.update(socket.internal, downloadID, {
             status: 'completed'
           })
         } catch (error) {
-          tasks.update(io, downloadID, {
+          tasks.update(socket.internal, downloadID, {
             status: 'failed',
             error: error instanceof Error ? error.message : String(error)
           })
