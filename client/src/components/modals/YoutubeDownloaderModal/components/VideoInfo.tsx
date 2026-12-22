@@ -40,7 +40,7 @@ function VideoInfo({ videoInfo }: { videoInfo: any }) {
       >
         <Image
           alt=""
-          fallback="tabler:brand-youtube"
+          fallbackIcon="tabler:brand-youtube"
           fit="cover"
           height="100%"
           src={videoInfo.thumbnail}
