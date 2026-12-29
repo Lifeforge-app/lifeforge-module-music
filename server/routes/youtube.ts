@@ -1,4 +1,4 @@
-import { exec, spawn } from 'child_process'
+import { spawn } from 'child_process'
 import fs from 'fs'
 import z from 'zod'
 
@@ -10,7 +10,7 @@ export const getVideoInfo = forge
     description: 'Retrieve YouTube video metadata',
     input: {
       query: z.object({
-        id: z.string()
+        id: z.string().regex(/^[A-Za-z0-9_-]{11}$/)
       })
     },
     output: {
@@ -35,36 +35,54 @@ export const getVideoInfo = forge
       likeCount: number
       thumbnail: string
     }>((resolve, reject) => {
-      exec(
-        `yt-dlp --skip-download --print "title,upload_date,uploader,duration,view_count,like_count,thumbnail" "https://www.youtube.com/watch?v=${id}"`,
-        (err, stdout) => {
-          if (err) {
-            reject(err)
+      const ytDlp = spawn('yt-dlp', [
+        '--skip-download',
+        '--print',
+        'title,upload_date,uploader,duration,view_count,like_count,thumbnail',
+        '--',
+        `https://www.youtube.com/watch?v=${id}`
+      ])
 
-            return
-          }
+      let stdout = ''
+      let stderr = ''
 
-          const [
-            title,
-            uploadDate,
-            uploader,
-            duration,
-            viewCount,
-            likeCount,
-            thumbnail
-          ] = stdout.split('\n')
+      ytDlp.stdout.on('data', data => {
+        stdout += data.toString()
+      })
 
-          resolve({
-            title: title ?? '',
-            uploadDate: uploadDate ?? '',
-            uploader: uploader ?? '',
-            duration: duration ?? '',
-            viewCount: Number(viewCount),
-            likeCount: Number(likeCount),
-            thumbnail: thumbnail ?? ''
-          })
+      ytDlp.stderr.on('data', data => {
+        stderr += data.toString()
+      })
+
+      ytDlp.on('error', reject)
+
+      ytDlp.on('close', code => {
+        if (code !== 0) {
+          reject(new Error(stderr || `yt-dlp exited with code ${code}`))
+
+          return
         }
-      )
+
+        const [
+          title,
+          uploadDate,
+          uploader,
+          duration,
+          viewCount,
+          likeCount,
+          thumbnail
+        ] = stdout.trim().split('\n')
+
+        resolve({
+          title: title ?? '',
+          uploadDate: uploadDate ?? '',
+          uploader: uploader ?? '',
+          duration: duration ?? '',
+          viewCount: Number(viewCount),
+          likeCount: Number(likeCount),
+          thumbnail: thumbnail ?? ''
+        })
+      })
     })
 
     return response.ok(result)
