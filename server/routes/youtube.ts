@@ -1,9 +1,12 @@
 import { spawn } from 'child_process'
 import fs from 'fs'
+import { create } from 'youtube-dl-exec'
 import z from 'zod'
 
 import forge from '../forge'
 import { musicEntries } from '../schema.drizzle'
+
+const ytDlp = create('yt-dlp')
 
 export const getVideoInfo = forge
   .query({
@@ -26,66 +29,19 @@ export const getVideoInfo = forge
     }
   })
   .callback(async ({ query: { id }, response }) => {
-    const result = await new Promise<{
-      title: string
-      uploadDate: string
-      uploader: string
-      duration: string
-      viewCount: number
-      likeCount: number
-      thumbnail: string
-    }>((resolve, reject) => {
-      const ytDlp = spawn('yt-dlp', [
-        '--skip-download',
-        '--print',
-        'title,upload_date,uploader,duration,view_count,like_count,thumbnail',
-        '--',
-        `https://www.youtube.com/watch?v=${id}`
-      ])
-
-      let stdout = ''
-      let stderr = ''
-
-      ytDlp.stdout.on('data', data => {
-        stdout += data.toString()
-      })
-
-      ytDlp.stderr.on('data', data => {
-        stderr += data.toString()
-      })
-
-      ytDlp.on('error', reject)
-
-      ytDlp.on('close', code => {
-        if (code !== 0) {
-          reject(new Error(stderr || `yt-dlp exited with code ${code}`))
-
-          return
-        }
-
-        const [
-          title,
-          uploadDate,
-          uploader,
-          duration,
-          viewCount,
-          likeCount,
-          thumbnail
-        ] = stdout.trim().split('\n')
-
-        resolve({
-          title: title ?? '',
-          uploadDate: uploadDate ?? '',
-          uploader: uploader ?? '',
-          duration: duration ?? '',
-          viewCount: Number(viewCount),
-          likeCount: Number(likeCount),
-          thumbnail: thumbnail ?? ''
-        })
-      })
+    const info = await ytDlp(`https://www.youtube.com/watch?v=${id}`, {
+      dumpSingleJson: true
     })
 
-    return response.ok(result)
+    return response.ok({
+      title: info.title ?? '',
+      uploadDate: info.upload_date ?? '',
+      uploader: info.uploader ?? '',
+      duration: String(info.duration ?? ''),
+      viewCount: Number(info.view_count ?? 0),
+      likeCount: Number(info.like_count ?? 0),
+      thumbnail: info.thumbnail ?? ''
+    })
   })
 
 export const downloadVideo = forge

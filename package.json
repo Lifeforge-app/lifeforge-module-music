@@ -18,7 +18,8 @@
     "build:server": "cd server && vite build"
   },
   "dependencies": {
-    "human-number": "^2.0.6"
+    "human-number": "^2.0.6",
+    "youtube-dl-exec": "^3.1.20"
   },
   "devDependencies": {
     "@types/human-number": "^1.0.2"
