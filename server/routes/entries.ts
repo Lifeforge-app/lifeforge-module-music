@@ -10,6 +10,7 @@ const entryDto = createSelectSchema(musicEntries)
 export const list = forge
   .query({
     description: 'Retrieve all music entries',
+    lockExempt: true,
     output: {
       OK: z.array(entryDto)
     }
